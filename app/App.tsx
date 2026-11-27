@@ -2,7 +2,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { LayoutDashboard, Activity, Settings, AlertCircle, Package, Ban, BarChart3, Menu, X, Home, Box, ChevronLeft, ChevronRight, Clock, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Activity, Settings, AlertCircle, Package, Ban, BarChart3, Menu, X, Home, Box, ChevronLeft, ChevronRight, Clock, ShieldCheck, RefreshCw } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { SummaryView } from '../components/views/SummaryView';
 import { StocksView } from '../components/views/StocksView';
 import { DowntimeView } from '../components/views/DowntimeView';
@@ -21,6 +22,18 @@ function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false); 
   const [showIntro, setShowIntro] = useState(true);
+  const queryClient = useQueryClient();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await queryClient.invalidateQueries();
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 600);
+    }
+  };
+
   const [dateRange, setDateRange] = useState<{ start: Date, end: Date }>(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -158,9 +171,19 @@ function App() {
                <Activity className="text-emerald-400" size={20} />
                <h1 className="font-bold text-lg">PSC QUBE</h1>
            </div>
-           <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
-               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-           </button>
+           <div className="flex items-center gap-2">
+             <button 
+               onClick={handleRefresh} 
+               disabled={isRefreshing}
+               title="Actualizar datos" 
+               className="p-2 text-emerald-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors disabled:opacity-50"
+             >
+               <RefreshCw size={20} className={isRefreshing ? 'animate-spin text-emerald-300' : ''} />
+             </button>
+             <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
+                 {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+             </button>
+           </div>
         </div>
       )}
 
@@ -223,6 +246,20 @@ function App() {
             <div className={`pt-6 mt-6 border-t border-slate-800 ${isCollapsed ? 'border-t-0 pt-2 mt-2' : ''}`}>
               {!isCollapsed && <p className="px-4 text-xs font-semibold text-slate-500 uppercase mb-2 tracking-wider animate-in fade-in">Sistema</p>}
               
+              <button
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                title={isCollapsed ? 'Actualizar datos' : ''}
+                className={`w-full flex items-center gap-3 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 group mb-2 border border-emerald-500/30 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/40 hover:text-emerald-300 active:scale-95 disabled:opacity-50
+                  ${isCollapsed ? 'justify-center px-2' : 'px-4'}
+                `}
+              >
+                <RefreshCw size={18} className={`shrink-0 ${isRefreshing ? 'animate-spin text-emerald-300' : 'group-hover:rotate-180 transition-transform duration-500'}`} />
+                <span className={`whitespace-nowrap transition-all duration-200 ${isCollapsed ? 'opacity-0 w-0 hidden' : 'opacity-100'}`}>
+                  {isRefreshing ? 'Actualizando...' : 'Actualizar Datos'}
+                </span>
+              </button>
+
               {canAccessAdmin && (
                 <button
                   onClick={() => {
@@ -244,10 +281,7 @@ function App() {
                 </button>
               )}
 
-              <button title="Reportes" className={`w-full flex items-center gap-3 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg text-sm font-medium transition-all ${isCollapsed ? 'justify-center px-2' : 'px-4'}`}>
-                  <BarChart3 size={20} className="shrink-0" />
-                  <span className={`whitespace-nowrap ${isCollapsed ? 'hidden' : 'block'}`}>Reportes Históricos</span>
-              </button>
+
             </div>
           </nav>
 

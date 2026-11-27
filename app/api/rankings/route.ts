@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchRowsByDateRange, getSupabaseVal, parseSheetDate } from "../../../lib/supabase";
 
-const CACHE_TTL = 30 * 1000;
+const CACHE_TTL = 15 * 1000;
 const cache = new Map<string, { data: any; timestamp: number }>();
+
+const CACHE_HEADERS = {
+  'Cache-Control': 'private, no-cache, no-store, must-revalidate'
+};
 
 function parseNumber(val: any): number {
     if (typeof val === 'number') return val;
@@ -42,7 +46,7 @@ export async function GET(req: Request) {
     const cachedEntry = cache.get(cacheKey);
     const now = Date.now();
     if (cachedEntry && (now - cachedEntry.timestamp < CACHE_TTL)) {
-       return NextResponse.json(cachedEntry.data);
+       return NextResponse.json(cachedEntry.data, { headers: CACHE_HEADERS });
     }
 
     const filterOperators = filterOpParam ? filterOpParam.split(",").map(s => s.trim().toLowerCase()) : null;
@@ -190,7 +194,7 @@ export async function GET(req: Request) {
     };
 
     cache.set(cacheKey, { data: result, timestamp: now });
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: CACHE_HEADERS });
 
   } catch (error: any) {
     console.error("Rankings API Error rankings-v2:", error);

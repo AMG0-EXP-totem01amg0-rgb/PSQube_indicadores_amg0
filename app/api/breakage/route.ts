@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchRowsByDateRange, fetchRowsByIds, getSupabaseVal, parseSheetDate } from "../../../lib/supabase";
 
-const CACHE_TTL = 60 * 1000;
+// Micro-cache en memoria por instancia (15s): protege Supabase y CPU deduplicando componentes concurrentes
+const CACHE_TTL = 15 * 1000;
 const cache = new Map<string, { data: any; timestamp: number }>();
 
 const CACHE_HEADERS = {
-  'Cache-Control': 'public, max-age=30, s-maxage=120, stale-while-revalidate=300'
+  'Cache-Control': 'private, no-cache, no-store, must-revalidate'
 };
 
 const toSafeKey = (str: string) => `id_${str.trim().replace(/[^a-zA-Z0-9]/g, '_')}`;

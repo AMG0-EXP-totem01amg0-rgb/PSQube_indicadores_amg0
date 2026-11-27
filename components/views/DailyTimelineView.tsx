@@ -145,7 +145,7 @@ const TimelineBar: React.FC<{
 export const DailyTimelineView: React.FC = () => {
   const [selectedDay, setSelectedDay] = useState<string>(new Date().toISOString().split('T')[0]);
 
-  const { data: downtimes = [], isLoading: loadingDowntimes } = useQuery({
+  const { data: downtimes = [], isLoading: loadingDowntimes, refetch: refetchDowntimes, isRefetching: isRefetchingDowntimes } = useQuery({
     queryKey: ['downtimes', selectedDay],
     queryFn: async () => {
         const parts = selectedDay.split('-');
@@ -154,7 +154,7 @@ export const DailyTimelineView: React.FC = () => {
     },
   });
 
-  const { data: prodStats, isLoading: loadingProd } = useQuery({
+  const { data: prodStats, isLoading: loadingProd, refetch: refetchProd, isRefetching: isRefetchingProd } = useQuery({
     queryKey: ['prod-stats', selectedDay],
     queryFn: async () => {
         const parts = selectedDay.split('-');
@@ -162,6 +162,12 @@ export const DailyTimelineView: React.FC = () => {
         return fetchProductionStats(dateObj, dateObj);
     },
   });
+
+  const isRefreshing = isRefetchingDowntimes || isRefetchingProd;
+  const handleRefresh = () => {
+    refetchDowntimes();
+    refetchProd();
+  };
 
   const loading = loadingDowntimes || loadingProd;
 
@@ -263,6 +269,16 @@ export const DailyTimelineView: React.FC = () => {
                 <ChevronRight size={20} />
             </button>
           </div>
+
+          <button
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="flex items-center gap-2 px-3 py-2.5 bg-slate-900/50 hover:bg-slate-800 text-emerald-400 hover:text-emerald-300 rounded-2xl border border-slate-700/30 text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-50"
+            title="Actualizar datos"
+          >
+            <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+            <span className="hidden sm:inline">Actualizar</span>
+          </button>
         </div>
       </div>
 

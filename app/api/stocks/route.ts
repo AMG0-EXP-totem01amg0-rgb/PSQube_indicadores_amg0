@@ -4,7 +4,7 @@ import { fetchAllRows, fetchRowsByDateRange, fetchRowsByIds, getSupabaseVal, par
 import { unstable_cache } from 'next/cache';
 
 const CACHE_HEADERS = {
-  'Cache-Control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=1200'
+  'Cache-Control': 'private, no-cache, no-store, must-revalidate'
 };
 
 function parseNumber(val: any): number {
@@ -304,7 +304,7 @@ export async function GET(req: Request) {
     return result;
       },
       ['stocks-cache-tag'],
-      { revalidate: 600 }
+      { revalidate: 30 }
     );
 
     const result = await getCachedStocks(startParam, endParam);

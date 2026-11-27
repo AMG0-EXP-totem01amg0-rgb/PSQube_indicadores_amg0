@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { fetchRowsByDateRange, fetchRowsByIds, getSupabaseVal, parseSheetDate } from "../../../lib/supabase";
 
-const CACHE_TTL = 30 * 1000; 
+const CACHE_TTL = 15 * 1000; 
 const cache = new Map<string, { data: any; timestamp: number }>();
+
+const CACHE_HEADERS = {
+  'Cache-Control': 'private, no-cache, no-store, must-revalidate'
+};
 
 export async function GET(req: Request) {
   try {
@@ -23,7 +27,7 @@ export async function GET(req: Request) {
     const cacheKey = `novedades-v2-${startParam}-${endParam}`;
     const cachedEntry = cache.get(cacheKey);
     if (cachedEntry && (Date.now() - cachedEntry.timestamp < CACHE_TTL)) {
-       return NextResponse.json(cachedEntry.data);
+       return NextResponse.json(cachedEntry.data, { headers: CACHE_HEADERS });
     }
 
     const startDate = new Date(startParam + "T00:00:00");
@@ -64,7 +68,7 @@ export async function GET(req: Request) {
     });
 
     cache.set(cacheKey, { data: validNotes, timestamp: Date.now() });
-    return NextResponse.json(validNotes);
+    return NextResponse.json(validNotes, { headers: CACHE_HEADERS });
 
   } catch (err: any) {
     console.error("API Error novedades-v2:", err);
